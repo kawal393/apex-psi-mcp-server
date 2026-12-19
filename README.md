@@ -8,7 +8,7 @@
 
 Machine-readable setup for agents and directory scrapers: [llms-install.md](https://github.com/kawal393/apex-psi-mcp-server/blob/main/llms-install.md).
 
-One config line gives any MCP-capable agent (Claude, Cursor, Qoder, Cline, Windsurf, and the rest) five evidence tools: `seal`, `verify`, `anchor`, `cite`, `verify_chain`.
+One config line gives any MCP-capable agent (Claude, Cursor, Qoder, Cline, Windsurf, and the rest) five evidence tools: `seal`, `verify`, `anchor`, `cite`, `verify_chain` — and, since 1.4.0, eight Apex Infrastructure corpus tools over the public record of recomputed company filings: `search_company`, `get_company_findings`, `get_latest_filing`, `recompute_metric`, `compare_periods`, `get_source_reference`, `get_standard_report`, `get_expanded_report`.
 
 A seal records the SHA-256 hash of a decision, document or artefact in a public append-only ledger and returns a receipt. Anyone can look that hash up again — free, forever, with no account, no key and no cooperation from us.
 
@@ -24,6 +24,23 @@ A seal records the SHA-256 hash of a decision, document or artefact in a public 
 | **anchor** | Reads the Bitcoin/OpenTimestamps anchoring state of the ledger's pending Merkle roots. Pass `action: "anchor"` explicitly to request that pending roots be submitted — an anchor is confirmed only when a real block is found. |
 | **cite** | Turns a receipt into a citation (APA, BibTeX, MLA) that points at a public, independently checkable record. |
 | **verify_chain** | Recomputes each hash's presence and Merkle continuity across a chain of receipts. A recomputation result, not an opinion. |
+
+### Corpus tools — Apex Infrastructure (the filings layer)
+
+The same server reads the Apex Infrastructure corpus: company filings whose arithmetic has been recomputed from the companies' own published inputs and sealed, every figure carrying its source. Lookups are free. Two packaged reports are priced per call where a billing channel meters this server — the charge is for the computation and the packaging, never for verifying a receipt, which stays free forever.
+
+| Tool | What it actually does |
+|------|-------------|
+| **search_company** | Finds a company in the corpus by ticker or name and returns its coverage: records held, findings held, periods covered. Free. |
+| **get_company_findings** | Returns a company's findings — reported figure vs the recomputation from its own published inputs, variance, severity, source reference and the record's seal. Free. |
+| **get_latest_filing** | Returns the most recent filing the corpus holds for a company, with the recomputed metrics derived from it. Free. |
+| **recompute_metric** | Recomputes one named metric from the filing's own published inputs and shows the local result next to the sealed recomputation, with the formula. Free. |
+| **compare_periods** | Places one metric side by side across periods — reported, recomputed, variance, status — which is where a later filing reporting a different figure for an already-reported period shows up. Free. |
+| **get_source_reference** | Returns the source reference behind a record: the filing, the page or statement in it, the quoted figures, and the record's seal. Free. |
+| **get_standard_report** | One metric fully packaged: reported figure, recomputation, formula, source reference, correction history, and a fresh APEX PSI receipt sealing the report. US$0.10 per call on metered channels. |
+| **get_expanded_report** | A company's full picture as one sealed package: all findings, every metric family across periods, sources throughout, and a fresh APEX PSI receipt. US$1.00 per call on metered channels. |
+
+A finding is an arithmetic result, not an allegation, and a report is a record, not a verdict. The corpus tools read a public record; they hold no write access to it.
 
 ## Install
 
