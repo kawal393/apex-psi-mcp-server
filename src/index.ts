@@ -146,7 +146,7 @@ function mcpError(error: unknown) {
 }
 
 const receiptSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .describe("An APEX PSI receipt object (as returned by the seal tool)");
 
 const server = new McpServer({

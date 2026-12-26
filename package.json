@@ -1,6 +1,6 @@
 {
   "name": "apex-psi-mcp",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "mcpName": "io.github.kawal393/apex-psi-mcp",
   "description": "APEX PSI MCP server - append-only evidence receipts for AI decisions and documents: seal a record, verify a hash against the public ledger, check a chain, cite a receipt, read Bitcoin anchoring status. Verification is free and needs no account. Also reads the Apex Infrastructure corpus: search companies, read findings recomputed from their own filings, recompute a metric, compare periods, and buy packaged reports per call.",
   "type": "module",
@@ -72,7 +72,7 @@
   "homepage": "https://www.ai-governance-standard.com/mcp",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
