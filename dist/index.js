@@ -130,7 +130,7 @@ const server = new McpServer({
 // Tool: seal
 server.registerTool("seal", {
     title: "Seal content",
-    description: "Record content in the APEX PSI append-only ledger and return a receipt: SHA-256 hash, an Ed25519 signature over the Merkle leaf, and post-quantum ML-DSA-65 (plus LMS-W4-SHA256 when a slot is available — the receipt's own algorithm field states which). Proves that this content existed and has not changed since the timestamp. It never proves the contents are true. Free tier: 20 operations/minute, 100/day, no account needed. Side effect: it appends one record to the public ledger; nothing is edited or deleted. Output: a receipt in JSON, with the hash, the signature algorithms that receipt carries, and a URL anyone can check. A failure returns a tool error whose text is JSON: { success: false, error }.",
+    description: "Seal evidence: record a decision, document, agent action or any content in the APEX PSI append-only ledger and get a cryptographic receipt — your audit-trail entry. The receipt carries the SHA-256 hash, an Ed25519 signature over the Merkle leaf, and post-quantum ML-DSA-65 (plus LMS-W4-SHA256 when a slot is available — the receipt's own algorithm field states which), and is timestamp-anchored to Bitcoin in batches. Use this to prove provenance: that this exact content existed at this time and has not changed since. It never proves the contents are true — proof of record, not proof of truth. Free tier: 20 operations/minute, 100/day, no account needed. Side effect: appends one record to the public ledger; nothing is edited or deleted. Output: a receipt in JSON, with the hash, the signature algorithms that receipt carries, and a URL anyone can check free. A failure returns a tool error whose text is JSON: { success: false, error }.",
     annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -169,7 +169,7 @@ server.registerTool("seal", {
 // Tool: verify
 server.registerTool("verify", {
     title: "Verify a receipt",
-    description: "Confirm a seal's integrity against the APEX PSI append-only ledger. Accepts a receipt object (from the seal tool) or a raw SHA-256 hash. Reports whether the hash is present and anchored — integrity, not the truth of the original content. Read-only: nothing is written and no record changes. Output: a JSON report stating whether the hash was found and whether it is anchored. A failure returns a tool error whose text is JSON: { success: false, error }.",
+    description: "Verify a receipt: check any APEX PSI seal, hash or audit-trail entry against the append-only ledger — free, no account, no key. Accepts a receipt object (from the seal tool) or a raw SHA-256 hash. Reports whether the hash is present, unchanged and Bitcoin-anchored — integrity and timestamp proof, not the truth of the original content. Use this to audit records you sealed, or to check evidence someone else hands you. Read-only: nothing is written and no record changes. Output: a JSON report stating whether the hash was found and whether it is anchored. A failure returns a tool error whose text is JSON: { success: false, error }.",
     annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -210,7 +210,7 @@ server.registerTool("verify", {
 // Tool: anchor (status by default; explicit request to anchor pending roots)
 server.registerTool("anchor", {
     title: "Bitcoin anchoring history",
-    description: "Read the Bitcoin (OpenTimestamps) anchoring record for the ledger's Merkle roots. Defaults to action:'history', which is read-only and returns each anchor transaction with its txid, block height, confirmation state and how many ledger entries it covers. Pass action:'verify' with a txid to check one transaction, or action:'anchor' to explicitly request that pending roots be aggregated and submitted to the OTS calendars. Defaults to 'history' so a routine call never triggers a batch write. An anchor counts as confirmed only when a real Bitcoin block contains it. Read-only for action 'history' and 'verify'; only action 'anchor' writes, by submitting pending roots to the OTS calendars. Output: a JSON list of anchor transactions with txid, block height and confirmation state. A failure returns a tool error whose text is JSON: { success: false, error }.",
+    description: "Timestamp proof: read the Bitcoin (OpenTimestamps) anchoring record for the ledger's Merkle roots — the independent timestamp behind every receipt. Defaults to action:'history', which is read-only and returns each anchor transaction with its txid, block height, confirmation state and how many ledger entries it covers. Pass action:'verify' with a txid to check one transaction, or action:'anchor' to explicitly request that pending roots be aggregated and submitted to the OTS calendars. Defaults to 'history' so a routine call never triggers a batch write. An anchor counts as confirmed only when a real Bitcoin block contains it. Read-only for action 'history' and 'verify'; only action 'anchor' writes, by submitting pending roots to the OTS calendars. Output: a JSON list of anchor transactions with txid, block height and confirmation state. A failure returns a tool error whose text is JSON: { success: false, error }.",
     annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -255,7 +255,7 @@ server.registerTool("anchor", {
 // Tool: cite
 server.registerTool("cite", {
     title: "Generate citation",
-    description: "Generate a citation for a sealed receipt in APA, BibTeX, or MLA format, citing the APEX PSI ledger entry. Read-only and entirely local: it formats a citation from the receipt you pass in and makes no network call. Output: the citation string in the format you asked for.",
+    description: "Cite evidence: generate a citation for a sealed receipt in APA, BibTeX, or MLA format, citing the APEX PSI ledger entry — for reports, papers, compliance files and audit documentation that must point at a public, independently checkable record. Read-only and entirely local: it formats a citation from the receipt you pass in and makes no network call. Output: the citation string in the format you asked for.",
     annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -315,7 +315,7 @@ server.registerTool("cite", {
 // Tool: verify_chain (independent verification of a receipt chain)
 server.registerTool("verify_chain", {
     title: "Verify a receipt chain",
-    description: "Independently verify a chain of receipts against the APEX PSI ledger. Recomputes each hash's presence and integrity and reports Merkle chain continuity. Returns a verification report — a recomputation result, not an opinion or a certification. Read-only: it only looks receipts up and recomputes the chain; nothing is written. Output: a JSON report per receipt (found, verified) and an overall chain-intact verdict. A failure returns a tool error whose text is JSON: { success: false, error }.",
+    description: "Audit a chain: independently verify a sequence of receipts against the APEX PSI ledger — for agent action logs, decision trails and any ordered evidence chain where a gap or a swapped record matters. Recomputes each hash's presence and integrity and reports Merkle chain continuity. Returns a verification report — a recomputation result, not an opinion or a certification. Read-only: it only looks receipts up and recomputes the chain; nothing is written. Output: a JSON report per receipt (found, verified) and an overall chain-intact verdict. A failure returns a tool error whose text is JSON: { success: false, error }.",
     annotations: {
         readOnlyHint: true,
         destructiveHint: false,

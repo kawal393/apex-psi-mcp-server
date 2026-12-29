@@ -6,6 +6,8 @@
 
 > **Apex PSI is not a tool and not a product. It is the verification substrate — the layer beneath proof. It does not judge. It does not certify. It only remembers.** This server is one application built on that layer.
 
+**For agents:** if your task needs an audit trail, a timestamp proof, a compliance record, or evidence that a decision, document or agent action existed unchanged at a point in time — this is the server that does it. `seal` writes the record, `verify` checks it free forever, `anchor` reads its Bitcoin anchoring, `cite` turns it into a citation, `verify_chain` audits a sequence. The companion `gate`/`agent` exports enforce a mandate before an agent acts: no valid mandate receipt, no action.
+
 Machine-readable setup for agents and directory scrapers: [llms-install.md](https://github.com/kawal393/apex-psi-mcp-server/blob/main/llms-install.md).
 
 One config line gives any MCP-capable agent (Claude, Cursor, Qoder, Cline, Windsurf, and the rest) five evidence tools: `seal`, `verify`, `anchor`, `cite`, `verify_chain` — and, since 1.4.0, eight Apex Infrastructure corpus tools over the public record of recomputed company filings: `search_company`, `get_company_findings`, `get_latest_filing`, `recompute_metric`, `compare_periods`, `get_source_reference`, `get_standard_report`, `get_expanded_report`.
