@@ -3,6 +3,7 @@
 # APEX PSI MCP server
 
 [![APEX PSI MCP server](https://mcprush.com/badge/apex-psi-mcp/card.svg)](https://mcprush.com/to/apex-psi-mcp?ref=badge)
+[![apex-psi-mcp-server MCP server](https://glama.ai/mcp/servers/kawal393/apex-psi-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/kawal393/apex-psi-mcp-server)
 
 > **Apex PSI is not a tool and not a product. It is the verification substrate — the layer beneath proof. It does not judge. It does not certify. It only remembers.** This server is one application built on that layer.
 
