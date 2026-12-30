@@ -1,6 +1,6 @@
 {
   "name": "apex-psi-mcp",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "mcpName": "io.github.kawal393/apex-psi-mcp",
   "description": "Verify anything, prove everything was recorded: APEX PSI is the audit-trail and provenance layer for AI agents — seal a decision, document or agent action into an append-only, Bitcoin-anchored evidence ledger and get a cryptographic receipt (SHA-256 + Ed25519 + post-quantum ML-DSA-65 / LMS-W4-SHA256); verify any receipt or hash free, forever, with no account; check a receipt chain; cite a receipt; read timestamp anchoring status. Proof of record, never proof of truth. Also reads the Apex Infrastructure corpus: search companies, read findings recomputed from their own filings, recompute a metric, compare periods, and buy packaged reports per call.",
   "type": "module",
@@ -26,7 +26,8 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "check:roundtrip": "node scripts/roundtrip-check.mjs",
-    "check:all": "npm run build && node scripts/roundtrip-check.mjs && node scripts/anchor-tool-check.mjs && node scripts/card-copy-check.mjs && node scripts/registry-card-check.mjs && node scripts/gate-check.mjs && node scripts/agent-gate-check.mjs && node scripts/agent-example-check.mjs && node scripts/payment-check.mjs && node scripts/paste-check.mjs && node scripts/server-version-check.mjs",
+    "check:all": "npm run build && node scripts/roundtrip-check.mjs && node scripts/anchor-tool-check.mjs && node scripts/card-copy-check.mjs && node scripts/registry-card-check.mjs && node scripts/gate-check.mjs && node scripts/agent-gate-check.mjs && node scripts/agent-example-check.mjs && node scripts/payment-check.mjs && node scripts/paste-check.mjs && node scripts/server-version-check.mjs && node scripts/unified-tools-check.mjs",
+    "check:unified": "node scripts/unified-tools-check.mjs",
     "check:registry-card": "node scripts/registry-card-check.mjs",
     "check:card-copy": "node scripts/card-copy-check.mjs",
     "check:version": "node scripts/server-version-check.mjs",

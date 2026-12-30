@@ -11,7 +11,7 @@
 
 Machine-readable setup for agents and directory scrapers: [llms-install.md](https://github.com/kawal393/apex-psi-mcp-server/blob/main/llms-install.md).
 
-One config line gives any MCP-capable agent (Claude, Cursor, Qoder, Cline, Windsurf, and the rest) five evidence tools: `seal`, `verify`, `anchor`, `cite`, `verify_chain` — and, since 1.4.0, eight Apex Infrastructure corpus tools over the public record of recomputed company filings: `search_company`, `get_company_findings`, `get_latest_filing`, `recompute_metric`, `compare_periods`, `get_source_reference`, `get_standard_report`, `get_expanded_report`.
+One config line gives any MCP-capable agent (Claude, Cursor, Qoder, Cline, Windsurf, and the rest) five evidence tools: `seal`, `verify`, `anchor`, `cite`, `verify_chain` — and, since 1.4.0, eight Apex Infrastructure corpus tools over the public record of recomputed company filings: `search_company`, `get_company_findings`, `get_latest_filing`, `recompute_metric`, `compare_periods`, `get_source_reference`, `get_standard_report`, `get_expanded_report` — and, since 1.5.0, two unified tools that take a company name as well as a ticker: `verify_company_filing` and `check_corporate_graph`. Fifteen tools in all.
 
 A seal records the SHA-256 hash of a decision, document or artefact in a public append-only ledger and returns a receipt. Anyone can look that hash up again — free, forever, with no account, no key and no cooperation from us.
 
@@ -42,6 +42,8 @@ The same server reads the Apex Infrastructure corpus: company filings whose arit
 | **get_source_reference** | Returns the source reference behind a record: the filing, the page or statement in it, the quoted figures, and the record's seal. Free. |
 | **get_standard_report** | One metric fully packaged: reported figure, recomputation, formula, source reference, correction history, and a fresh APEX PSI receipt sealing the report. US$0.10 per call on metered channels. |
 | **get_expanded_report** | A company's full picture as one sealed package: all findings, every metric family across periods, sources throughout, and a fresh APEX PSI receipt. US$1.00 per call on metered channels. |
+| **verify_company_filing** | Verifies a company's filings in one call: every finding the corpus holds for it — reported figure, recomputation, variance, source reference and the record's own seal — with the findings package itself sealed under a fresh APEX PSI receipt. Takes a ticker or a company name. Free. |
+| **check_corporate_graph** | Returns a company's place in the Economic Reality Graph as published: the graph's global counters, the company's own counters, and its stated connections (sector membership, registry membership, place of incorporation where the corpus carries it) — no inferred edges, no scores. Free. |
 
 A finding is an arithmetic result, not an allegation, and a report is a record, not a verdict. The corpus tools read a public record; they hold no write access to it.
 

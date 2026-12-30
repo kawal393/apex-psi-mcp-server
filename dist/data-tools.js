@@ -1,7 +1,7 @@
 /**
  * APEX Infrastructure data tools — the corpus layer of the apex-psi-mcp server.
  *
- * Eight tools that read the Apex Infrastructure public corpus: the same live
+ * Ten tools that read the Apex Infrastructure public corpus: the same live
  * Supabase project (bckoxhxwnuvyfgjmyrqa) the public website reads, through
  * PostgREST with the project's PUBLIC publishable (anon) key. That key is a
  * public credential by design — the website inlines it into every visitor's
@@ -414,6 +414,31 @@ async function sealReport(reportCore, version) {
     catch (e) {
         return { error: `Sealing did not complete (${e instanceof Error ? e.message : String(e)}); the report is returned unsealed.` };
     }
+}
+async function resolveCompany(company) {
+    const q = company.trim();
+    const upper = q.toUpperCase();
+    const exact = await corpusCount(`/reconciliation_rows?ticker=eq.${encodeURIComponent(upper)}`);
+    if (exact > 0)
+        return { kind: "resolved", ticker: upper };
+    const candidates = new Set();
+    const tickerRows = await corpusAll(`/reconciliation_rows?select=ticker&ticker=ilike.%25${encodeURIComponent(q)}%25`);
+    for (const r of tickerRows)
+        candidates.add(r.ticker);
+    const uniRows = await corpusAll(`/asx_universe?select=ticker&or=(company_name.ilike.%25${encodeURIComponent(q)}%25,ticker.ilike.%25${encodeURIComponent(q)}%25)`);
+    for (const r of uniRows)
+        candidates.add(r.ticker);
+    const held = [];
+    for (const t of candidates) {
+        const n = await corpusCount(`/reconciliation_rows?ticker=eq.${encodeURIComponent(t)}`);
+        if (n > 0)
+            held.push(t);
+    }
+    if (held.length === 1)
+        return { kind: "resolved", ticker: held[0] };
+    if (held.length > 1)
+        return { kind: "ambiguous", candidates: held.sort() };
+    return { kind: "not_found" };
 }
 // ---------------------------------------------------------------------------
 // Registration
@@ -899,6 +924,230 @@ export function registerDataTools(server, version) {
                         receipt: seal.receipt,
                         note: "Check this receipt with the free verify tool in this server. Verification is never charged.",
                     },
+            });
+        }
+        catch (error) {
+            return mcpError(error);
+        }
+    });
+    // -- verify_company_filing (FREE — read/verify class) ---------------------
+    server.registerTool("verify_company_filing", {
+        title: "Verify a company's filings against the sealed corpus",
+        description: "Verify a company's filings: return every finding the Apex Infrastructure corpus holds for one company — each record where the recomputation of the company's own published filing arithmetic produced a finding — with the figure reported, the recomputation, the variance, the source filing reference, and the record's own seal (PSI receipt id and Bitcoin block) so each one can be checked with the free verify tool. Give a ticker or a company name; the name is resolved against the corpus exactly as search_company resolves it, and an ambiguous name returns its candidate tickers rather than a guess. The findings package itself is also sealed with a fresh APEX PSI receipt; if the notary is unreachable the findings are returned unsealed with the reason stated, and the per-record receipt references still stand. A finding is a recomputation result over the company's own published figures — a record, not a verdict. Read-only and free: verification is never charged. Output: JSON. A failure returns a tool error whose text is JSON: { success: false, error }.",
+        annotations: readOnly,
+        inputSchema: {
+            company: z.string().min(1).describe("Company ticker (e.g. UBER, BHP) or company name (e.g. Uber, Commonwealth Bank)"),
+            severity: z
+                .enum(["material", "discrepancy", "note"])
+                .optional()
+                .describe("Only findings at this severity (default: all findings)"),
+            limit: z.number().int().min(1).max(200).optional().describe("Maximum findings to return (default 50)"),
+        },
+    }, async ({ company, severity, limit }) => {
+        try {
+            const resolution = await resolveCompany(company);
+            if (resolution.kind === "not_found") {
+                return mcpResult({
+                    success: true,
+                    found: false,
+                    company,
+                    message: "The corpus holds no records for this company.",
+                });
+            }
+            if (resolution.kind === "ambiguous") {
+                return mcpResult({
+                    success: true,
+                    found: false,
+                    company,
+                    reason: "ambiguous",
+                    candidates: resolution.candidates,
+                    message: "That name matches more than one company the corpus holds records for. Call again with one of the listed tickers.",
+                });
+            }
+            const t = resolution.ticker;
+            const sevFilter = severity ? `&finding_severity=eq.${severity}` : `&finding_severity=neq.none`;
+            const rows = await corpusAll(`/reconciliation_rows?select=${ROW_COLUMNS}&ticker=eq.${encodeURIComponent(t)}${sevFilter}&order=computed_at.desc`);
+            const counts = {};
+            for (const r of rows)
+                counts[r.finding_severity || "none"] = (counts[r.finding_severity || "none"] || 0) + 1;
+            const shown = rows.slice(0, limit ?? 50);
+            const findings = shown.map(recordShape);
+            const recordsHeld = await corpusCount(`/reconciliation_rows?ticker=eq.${encodeURIComponent(t)}`);
+            // Corpus totals are context, not the answer: if the stats view does
+            // not answer, the findings still stand and the gap is stated, never
+            // filled in. (The findings query itself failing is a clean error,
+            // as with every tool in this file.)
+            let stats = null;
+            try {
+                stats = await corpusStats();
+            }
+            catch {
+                stats = null;
+            }
+            const core = {
+                report: "verify_company_filing",
+                ticker: t,
+                records_held: recordsHeld,
+                findings_held: rows.length,
+                by_severity: counts,
+                findings,
+            };
+            const seal = await sealReport(core, version);
+            return mcpResult({
+                success: true,
+                found: true,
+                company,
+                ticker: t,
+                findings_total: rows.length,
+                findings_returned: shown.length,
+                by_severity: counts,
+                findings,
+                corpus: stats
+                    ? {
+                        total_rows: stats.total_rows,
+                        tracked_companies: stats.tracked_companies,
+                        total_findings: stats.total_findings,
+                        sealed_through_bitcoin_block: stats.btc_block,
+                    }
+                    : null,
+                corpus_note: stats
+                    ? undefined
+                    : "Corpus totals are not included in this answer: the corpus's stats view did not answer. The findings above are unaffected — each carries its own source and seal.",
+                filing_seal: "error" in seal
+                    ? { sealed: false, note: seal.error }
+                    : {
+                        sealed: true,
+                        seal_mode: seal.mode,
+                        package_sha256: seal.package_sha256,
+                        receipt_id: seal.receipt_id,
+                        verify_hash: seal.verify_hash,
+                        note: "Check this receipt with the free verify tool in this server. Verification is never charged.",
+                    },
+                note: "A finding is a recomputation result over the company's own published figures — a record, not a verdict. APEX PSI is Proof of Stateful Integrity (commit-and-challenge); verifying any receipt is free forever.",
+            });
+        }
+        catch (error) {
+            return mcpError(error);
+        }
+    });
+    // -- check_corporate_graph (FREE — read/verify class) ---------------------
+    server.registerTool("check_corporate_graph", {
+        title: "A company's place in the corporate graph, as published",
+        description: "Check the corporate graph: return one company's place in the Apex Infrastructure Economic Reality Graph exactly as published — the graph's global counters (companies, findings, registry records, with their as-of date and source), the company's own counters (records held, findings held, markets held, periods covered), and its published connections: sector membership, registry membership, and place of incorporation where the corpus carries it. Connections are the ones the filings and registries themselves state; no edge is inferred, and the graph carries no scores, no rankings and no judgments. The company's most recent records' seals are listed so its place in the graph can be checked with the free verify tool, and the summary package itself is sealed with a fresh APEX PSI receipt (returned unsealed with the reason stated if the notary is unreachable). Give a ticker or a company name, resolved exactly as search_company resolves it; an ambiguous name returns its candidate tickers. Read-only and free. Output: JSON. A failure returns a tool error whose text is JSON: { success: false, error }.",
+        annotations: readOnly,
+        inputSchema: {
+            company: z.string().min(1).describe("Company ticker (e.g. UBER, BHP) or company name (e.g. Uber, Commonwealth Bank)"),
+        },
+    }, async ({ company }) => {
+        try {
+            const resolution = await resolveCompany(company);
+            if (resolution.kind === "not_found") {
+                return mcpResult({
+                    success: true,
+                    found: false,
+                    company,
+                    message: "The corpus holds no records for this company.",
+                });
+            }
+            if (resolution.kind === "ambiguous") {
+                return mcpResult({
+                    success: true,
+                    found: false,
+                    company,
+                    reason: "ambiguous",
+                    candidates: resolution.candidates,
+                    message: "That name matches more than one company the corpus holds records for. Call again with one of the listed tickers.",
+                });
+            }
+            const t = resolution.ticker;
+            // (a) The graph's global counters, as published. If the published
+            // summary is unreachable, the corpus's own stats view stands in and
+            // the substitution is labelled in the source line.
+            let graph;
+            try {
+                const resp = await fetch("https://apex-infrastructure.com/graph-summary.json");
+                if (!resp.ok)
+                    throw new Error(`graph-summary.json answered ${resp.status}`);
+                const j = (await resp.json());
+                graph = {
+                    companies: j.counts?.companies ?? null,
+                    findings: j.counts?.findings ?? null,
+                    registry_records: j.counts?.registryRecords ?? null,
+                    as_of: j.asOf ?? null,
+                    source: `graph-summary.json — ${j.source ?? "Apex Infrastructure published graph summary"}`,
+                    links: j.links ?? null,
+                };
+            }
+            catch {
+                const stats = await corpusStats();
+                graph = {
+                    companies: stats.tracked_companies ?? null,
+                    findings: stats.total_findings ?? null,
+                    registry_records: stats.total_rows ?? null,
+                    as_of: null,
+                    source: "apex_stats (the published graph-summary.json was unreachable; the corpus's own stats view is used and the substitution is stated here)",
+                    links: null,
+                };
+            }
+            // (b) The company's own counters, from its records.
+            const rows = await rowsForTicker(t);
+            const findingRows = rows.filter((r) => r.finding_severity && r.finding_severity !== "none");
+            const markets = [...new Set(rows.map((r) => r.market).filter(Boolean))];
+            const periods = [...new Set(rows.map((r) => r.as_of).filter(Boolean))].sort();
+            // (c) Its published connections — stated connections only.
+            const uniRows = await corpusAll(`/asx_universe?select=ticker,company_name,sector,sub_sector,market&ticker=eq.${encodeURIComponent(t)}`);
+            const uni = uniRows[0];
+            const connections = {
+                sector_membership: uni
+                    ? { sector: uni.sector, sub_sector: uni.sub_sector, source: "asx_universe" }
+                    : null,
+                registry_membership: markets,
+                place_of_incorporation: null,
+                place_of_incorporation_note: "The corpus does not carry a place of incorporation for this company. Only connections the filings and registries themselves state are listed; none is inferred.",
+            };
+            // (d) Seal references from the company's own records, and the
+            // summary package sealed through the same notary as the reports.
+            const sealReferences = rows.slice(0, 10).map((r) => ({
+                record_id: r.id,
+                metric: r.metric,
+                period: r.as_of,
+                seal: sealBlock(r),
+            }));
+            const core = {
+                report: "check_corporate_graph",
+                ticker: t,
+                records_held: rows.length,
+                findings_held: findingRows.length,
+                graph,
+                connections,
+            };
+            const seal = await sealReport(core, version);
+            return mcpResult({
+                success: true,
+                found: true,
+                company,
+                ticker: t,
+                company_name: uni?.company_name ?? null,
+                graph,
+                company_counters: {
+                    records_held: rows.length,
+                    findings_held: findingRows.length,
+                    markets_held: markets,
+                    periods_covered: periods,
+                },
+                connections,
+                seal_references: sealReferences,
+                graph_seal: "error" in seal
+                    ? { sealed: false, note: seal.error }
+                    : {
+                        sealed: true,
+                        seal_mode: seal.mode,
+                        package_sha256: seal.package_sha256,
+                        receipt_id: seal.receipt_id,
+                        verify_hash: seal.verify_hash,
+                        note: "Check this receipt with the free verify tool in this server. Verification is never charged.",
+                    },
+                note: "The graph publishes records, not verdicts: the connections listed are the ones the filings and registries themselves state, and no edge is inferred. APEX PSI is Proof of Stateful Integrity (commit-and-challenge); verifying any receipt is free forever.",
             });
         }
         catch (error) {

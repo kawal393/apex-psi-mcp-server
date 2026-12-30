@@ -1,7 +1,7 @@
 /**
  * APEX Infrastructure data tools — the corpus layer of the apex-psi-mcp server.
  *
- * Eight tools that read the Apex Infrastructure public corpus: the same live
+ * Ten tools that read the Apex Infrastructure public corpus: the same live
  * Supabase project (bckoxhxwnuvyfgjmyrqa) the public website reads, through
  * PostgREST with the project's PUBLIC publishable (anon) key. That key is a
  * public credential by design — the website inlines it into every visitor's
